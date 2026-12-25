@@ -28,7 +28,7 @@ bdb_hidden_sectors:         dd 0
 bdb_large_sector_count:     dd 0
 
 ; extended boot record
-ebr_drive_number:           db 0                    ; 0x00 floppy, 0x80 hdd, useless
+ebr_drive_number:           db 0                    ; 0x00 floppy, 0x80 hdd
 							db 0                    ; reserved
 ebr_signature:              db 29h
 ebr_volume_id:              db 12h, 34h, 56h, 78h   ; serial number, value doesn't matter
@@ -155,7 +155,7 @@ start:
 .load_stage_2_loop:
 	; Read next cluster
 	mov ax, [stage_2_cluster]
-	
+
 	; not nice :( hardcoded value
 	add ax, 31                          ; first cluster = (stage_2_cluster - 2) * sectors_per_cluster + start_sector
 										; start sector = reserved + fats + root directory size = 1 + 18 + 14 = 33

@@ -7,6 +7,9 @@ extern __end
 extern start
 global entry
 
+GDT_32bit_cs_offset  equ  0x08
+GDT_32bit_ds_offset  equ  0x10
+
 entry:
     cli
 
@@ -31,17 +34,16 @@ entry:
     mov cr0, eax
 
     ; far jump into protected mode
-    jmp dword 08h:.pmode
-    
+    jmp dword GDT_32bit_cs_offset:.pmode
+
 .pmode:
-    ; we are now in protected mode!
     [bits 32]
-    
+
     ; setup segment registers
-    mov ax, 0x10
+    mov ax, GDT_32bit_ds_offset
     mov ds, ax
     mov ss, ax
-   
+
     ; clear bss (uninitialized data)
     mov edi, __bss_start
     mov ecx, __end
@@ -64,11 +66,11 @@ enable_A20:
     ; code taken from os dev wiki
     call    a20wait
     mov     al, KbdControllerDisableKeyboard
-    out     KbdControllerCommandPort,al         ; disable keyboard
+    out     KbdControllerCommandPort,al      ; disable keyboard
 
     call    a20wait
     mov     al,KbdControllerReadCtrlOutputPort
-    out     KbdControllerCommandPort,al         ; read controller output port
+    out     KbdControllerCommandPort,al      ; read controller output port
 
     call    a20wait2
     in      al,KbdControllerDataPort         ; save response byte
@@ -76,28 +78,27 @@ enable_A20:
 
     call    a20wait
     mov     al,KbdControllerWriteCtrlOutputPort
-    out     KbdControllerCommandPort,al         ; write next byte into controller output port
+    out     KbdControllerCommandPort,al      ; write next byte into controller output port
 
     call    a20wait
     pop     eax
-    or      al,2            ; set controller output bit for A20 on
+    or      al,2                             ; set controller output bit for A20 on
     out     KbdControllerDataPort,al         ; activate A20
 
     call    a20wait
     mov     al,KbdControllerEnableKeyboard
-    out     KbdControllerCommandPort,al         ; reactivate keyboard
+    out     KbdControllerCommandPort,al     ; reactivate keyboard
 
     call    a20wait
     ret
 
-a20wait:                        ; wait until input buffer is clear
+a20wait:                                    ; wait until input buffer is clear
     in      al,KbdControllerCommandPort
     test    al,2
     jnz     a20wait
     ret
 
-
-a20wait2:                       ; wait until response byte has arrived
+a20wait2:                                   ; wait until response byte has arrived
     in      al,KbdControllerCommandPort
     test    al,1
     jz      a20wait2
@@ -127,7 +128,7 @@ g_GDT:      ; NULL descriptor
             dw 0FFFFh                   ; limit (bits 0-15) = 0xFFFFF for full 32-bit range
             dw 0                        ; base (bits 0-15) = 0x0
             db 0                        ; base (bits 16-23)
-            db 10010010b                ; access (present, ring 0, data segment, executable, direction 0, writable)
+            db 10010010b                ; access (present, ring 0, data segment, not executable, direction 0, writable)
             db 11001111b                ; granularity (4k pages, 32-bit pmode) + limit (bits 16-19)
             db 0                        ; base high
 
@@ -143,7 +144,7 @@ g_GDT:      ; NULL descriptor
             dw 0FFFFh                   ; limit (bits 0-15) = 0xFFFFF
             dw 0                        ; base (bits 0-15) = 0x0
             db 0                        ; base (bits 16-23)
-            db 10010010b                ; access (present, ring 0, data segment, executable, direction 0, writable)
+            db 10010010b                ; access (present, ring 0, data segment, not executable, direction 0, writable)
             db 00001111b                ; granularity (1b pages, 16-bit pmode) + limit (bits 16-19)
             db 0                        ; base high
 

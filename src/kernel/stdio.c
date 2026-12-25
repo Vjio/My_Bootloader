@@ -289,6 +289,7 @@ void printf(const char* fmt, ...)
                 state = PRINTF_STATE_NORMAL;
                 length = PRINTF_LENGTH_DEFAULT;
                 radix = 10;
+                number = false;
                 sign = false;
                 break;
         }

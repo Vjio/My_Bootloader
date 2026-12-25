@@ -1,6 +1,10 @@
+GDT_32bit_cs_offset  equ  0x08
+GDT_32bit_ds_offset  equ  0x10
+GDT_16bit_cs_offset  equ  0x18
+
 %macro x86_EnterRealMode 0
     [bits 32]
-    jmp word 18h:.pmode16         ; 1 - jump to 16-bit protected mode segment
+    jmp word GDT_16bit_cs_offset:.pmode16       ; 1 - jump to 16-bit protected mode segment
 
 .pmode16:
     [bits 16]
@@ -25,23 +29,22 @@
 
 
 %macro x86_EnterProtectedMode 0
+    ; 1 - disable interrupts
     cli
 
-    ; 4 - set protection enable flag in CR0
+    ; 2 - set protection enable flag in CR0
     mov eax, cr0
     or al, 1
     mov cr0, eax
 
-    ; 5 - far jump into protected mode
-    jmp dword 08h:.pmode
-
+    ; 3 - far jump into protected mode
+    jmp dword GDT_32bit_cs_offset:.pmode
 
 .pmode:
-    ; we are now in protected mode!
     [bits 32]
-    
-    ; 6 - setup segment registers
-    mov ax, 0x10
+
+    ; 4 - setup segment registers
+    mov ax, GDT_32bit_ds_offset
     mov ds, ax
     mov ss, ax
 
@@ -91,7 +94,6 @@ x86_Disk_GetDriveParams:
     mov ebp, esp         ; initialize new call frame
 
     x86_EnterRealMode
-
     [bits 16]
 
     ; save regs
@@ -146,11 +148,9 @@ x86_Disk_GetDriveParams:
     pop es
 
     ; return
-
     push eax
 
     x86_EnterProtectedMode
-
     [bits 32]
 
     pop eax

@@ -66,7 +66,6 @@ static FAT_Data* g_Data;
 static uint8_t* g_Fat = NULL;
 static uint32_t g_DataSectionLba;
 
-
 bool FAT_ReadBootSector(DISK* disk) {
 	return DISK_ReadSectors(disk, 0, 1, g_Data->BS.BootSectorBytes);
 }
